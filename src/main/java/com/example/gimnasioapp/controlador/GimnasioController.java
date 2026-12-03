@@ -1,0 +1,168 @@
+
+package com.example.gimnasioapp.controlador;
+
+import com.example.gimnasioapp.dao.PlanDAO;
+import com.example.gimnasioapp.dao.SocioDAO;
+import com.example.gimnasioapp.modelo.DatoInvalidoException;
+import com.example.gimnasioapp.modelo.Plan;
+import com.example.gimnasioapp.modelo.Socio;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import javafx.util.StringConverter;
+
+import java.sql.SQLException;
+
+public class GimnasioController {
+
+    @FXML private TextField txtNombre;
+    @FXML private TextField txtRut;
+    @FXML private ComboBox<Plan> cmbPlan;
+    @FXML private Label lblPrecio;
+    @FXML private TableView<Socio> tablaSocios;
+    @FXML private TableColumn<Socio, String> colNombre;
+    @FXML private TableColumn<Socio, String> colRut;
+    @FXML private TableColumn<Socio, String> colPlan;
+    @FXML private TableColumn<Socio, String> colPrecio;
+
+    private final SocioDAO socioDAO = new SocioDAO();
+    private final PlanDAO planDAO = new PlanDAO();
+
+    @FXML
+    public void initialize() {
+        // Qué muestra cada columna de la tabla
+        colNombre.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getNombre()));
+        colRut.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getRut()));
+        colPlan.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getPlan().getNombre()));
+        colPrecio.setCellValueFactory(d -> new SimpleStringProperty(
+                "$" + String.format("%.0f", d.getValue().getPlan().calcularPrecio())));
+
+        // El combo muestra el nombre de cada plan
+        cmbPlan.setConverter(new StringConverter<Plan>() {
+            @Override
+            public String toString(Plan plan) {
+                return plan == null ? "" : plan.getNombre();
+            }
+
+            @Override
+            public Plan fromString(String texto) {
+                return null;
+            }
+        });
+
+        try {
+            cmbPlan.setItems(FXCollections.observableArrayList(planDAO.listar()));
+        } catch (SQLException e) {
+            mostrarError("No se pudieron cargar los planes: " + e.getMessage());
+        }
+        cargarSocios();
+
+        // Al elegir un socio en la tabla, sus datos pasan al formulario
+        tablaSocios.getSelectionModel().selectedItemProperty().addListener((obs, anterior, socio) -> {
+            if (socio != null) {
+                txtNombre.setText(socio.getNombre());
+                txtRut.setText(socio.getRut());
+                for (Plan p : cmbPlan.getItems()) {
+                    if (p.getId() == socio.getPlan().getId()) {
+                        cmbPlan.setValue(p);
+                    }
+                }
+            }
+        });
+
+        // Al elegir un plan, se muestra su precio (polimorfismo)
+        cmbPlan.valueProperty().addListener((obs, anterior, plan) -> {
+            lblPrecio.setText(plan == null ? "" : "Precio: $" + String.format("%.0f", plan.calcularPrecio()));
+        });
+    }
+
+    private void cargarSocios() {
+        try {
+            tablaSocios.setItems(FXCollections.observableArrayList(socioDAO.listar()));
+        } catch (SQLException e) {
+            mostrarError("No se pudieron cargar los socios: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    private void agregarSocio() {
+        try {
+            Plan plan = cmbPlan.getValue();
+            if (plan == null) {
+                mostrarError("Debe elegir un plan");
+                return;
+            }
+            Socio socio = new Socio(0, txtNombre.getText(), txtRut.getText(), plan);
+            socioDAO.insertar(socio);
+            cargarSocios();
+            limpiar();
+        } catch (DatoInvalidoException e) {
+            mostrarError(e.getMessage());
+        } catch (SQLException e) {
+            mostrarError("Error en la base de datos: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    private void actualizarSocio() {
+        Socio seleccionado = tablaSocios.getSelectionModel().getSelectedItem();
+        if (seleccionado == null) {
+            mostrarError("Seleccione un socio de la tabla");
+            return;
+        }
+        try {
+            Plan plan = cmbPlan.getValue();
+            if (plan == null) {
+                mostrarError("Debe elegir un plan");
+                return;
+            }
+            seleccionado.setNombre(txtNombre.getText());
+            seleccionado.setRut(txtRut.getText());
+            seleccionado.setPlan(plan);
+            socioDAO.actualizar(seleccionado);
+            cargarSocios();
+            limpiar();
+        } catch (DatoInvalidoException e) {
+            mostrarError(e.getMessage());
+        } catch (SQLException e) {
+            mostrarError("Error en la base de datos: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    private void eliminarSocio() {
+        Socio seleccionado = tablaSocios.getSelectionModel().getSelectedItem();
+        if (seleccionado == null) {
+            mostrarError("Seleccione un socio de la tabla");
+            return;
+        }
+        try {
+            socioDAO.eliminar(seleccionado.getId());
+            cargarSocios();
+            limpiar();
+        } catch (SQLException e) {
+            mostrarError("Error en la base de datos: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    private void limpiar() {
+        txtNombre.clear();
+        txtRut.clear();
+        cmbPlan.setValue(null);
+        tablaSocios.getSelectionModel().clearSelection();
+    }
+
+    private void mostrarError(String mensaje) {
+        Alert alerta = new Alert(Alert.AlertType.ERROR);
+        alerta.setHeaderText(null);
+        alerta.setContentText(mensaje);
+        alerta.showAndWait();
+    }
+}
