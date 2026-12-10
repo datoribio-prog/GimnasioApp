@@ -16,6 +16,14 @@ import javafx.scene.control.TextField;
 import javafx.util.StringConverter;
 
 import java.sql.SQLException;
+import com.example.gimnasioapp.HelloApplication;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+
+import java.io.IOException;
 
 public class GimnasioController {
 
@@ -148,7 +156,30 @@ public class GimnasioController {
             mostrarError("Error en la base de datos: " + e.getMessage());
         }
     }
+    @FXML
+    private void verDetalle() {
+        Socio seleccionado = tablaSocios.getSelectionModel().getSelectedItem();
+        if (seleccionado == null) {
+            mostrarError("Seleccione un socio de la tabla");
+            return;
+        }
+        try {
+            FXMLLoader loader = new FXMLLoader(HelloApplication.class.getResource("detalle-view.fxml"));
+            Parent raiz = loader.load();
 
+            // Se pasa el socio al controlador de la ventana de detalle
+            DetalleController detalle = loader.getController();
+            detalle.setSocio(seleccionado);
+
+            Stage ventana = new Stage();
+            ventana.setTitle("Detalle del socio");
+            ventana.initModality(Modality.APPLICATION_MODAL);
+            ventana.setScene(new Scene(raiz, 350, 250));
+            ventana.show();
+        } catch (IOException e) {
+            mostrarError("No se pudo abrir el detalle: " + e.getMessage());
+        }
+    }
     @FXML
     private void limpiar() {
         txtNombre.clear();

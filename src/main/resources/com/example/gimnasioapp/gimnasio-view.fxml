@@ -24,6 +24,7 @@
         <Button text="Actualizar" onAction="#actualizarSocio"/>
         <Button text="Eliminar" onAction="#eliminarSocio"/>
         <Button text="Limpiar" onAction="#limpiar"/>
+        <Button text="Ver detalle" onAction="#verDetalle"/>
     </HBox>
 
     <TableView fx:id="tablaSocios" prefHeight="300" prefWidth="600">
