@@ -1,11 +1,9 @@
-
 package com.example.gimnasioapp.controlador;
 
-import com.example.gimnasioapp.dao.PlanDAO;
-import com.example.gimnasioapp.dao.SocioDAO;
 import com.example.gimnasioapp.modelo.DatoInvalidoException;
 import com.example.gimnasioapp.modelo.Plan;
 import com.example.gimnasioapp.modelo.Socio;
+import com.example.gimnasioapp.repositorio.GimnasioRepository;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -31,8 +29,8 @@ public class GimnasioController {
     @FXML private TableColumn<Socio, String> colPlan;
     @FXML private TableColumn<Socio, String> colPrecio;
 
-    private final SocioDAO socioDAO = new SocioDAO();
-    private final PlanDAO planDAO = new PlanDAO();
+    // El controlador solo habla con el repositorio
+    private final GimnasioRepository repositorio = new GimnasioRepository();
 
     @FXML
     public void initialize() {
@@ -57,7 +55,7 @@ public class GimnasioController {
         });
 
         try {
-            cmbPlan.setItems(FXCollections.observableArrayList(planDAO.listar()));
+            cmbPlan.setItems(FXCollections.observableArrayList(repositorio.obtenerPlanes()));
         } catch (SQLException e) {
             mostrarError("No se pudieron cargar los planes: " + e.getMessage());
         }
@@ -84,7 +82,7 @@ public class GimnasioController {
 
     private void cargarSocios() {
         try {
-            tablaSocios.setItems(FXCollections.observableArrayList(socioDAO.listar()));
+            tablaSocios.setItems(FXCollections.observableArrayList(repositorio.obtenerSocios()));
         } catch (SQLException e) {
             mostrarError("No se pudieron cargar los socios: " + e.getMessage());
         }
@@ -99,7 +97,7 @@ public class GimnasioController {
                 return;
             }
             Socio socio = new Socio(0, txtNombre.getText(), txtRut.getText(), plan);
-            socioDAO.insertar(socio);
+            repositorio.agregarSocio(socio);
             cargarSocios();
             limpiar();
         } catch (DatoInvalidoException e) {
@@ -125,7 +123,7 @@ public class GimnasioController {
             seleccionado.setNombre(txtNombre.getText());
             seleccionado.setRut(txtRut.getText());
             seleccionado.setPlan(plan);
-            socioDAO.actualizar(seleccionado);
+            repositorio.actualizarSocio(seleccionado);
             cargarSocios();
             limpiar();
         } catch (DatoInvalidoException e) {
@@ -143,7 +141,7 @@ public class GimnasioController {
             return;
         }
         try {
-            socioDAO.eliminar(seleccionado.getId());
+            repositorio.eliminarSocio(seleccionado.getId());
             cargarSocios();
             limpiar();
         } catch (SQLException e) {

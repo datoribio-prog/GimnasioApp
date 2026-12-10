@@ -12,7 +12,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-public class PlanDAO {
+public class PlanDAO implements IPlanDAO {
 
     // Crea la clase hija correcta según el tipo guardado en la base
     private Plan crearPlan(int id, String nombre, double precioBase, String tipo) {
